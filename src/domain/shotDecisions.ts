@@ -28,18 +28,30 @@ export interface ShotDecisionLog {
   advances: ReadonlyMap<number, StageAdvanceDecision>;
   /** The decision that ended the pour; the first stop/abort/terminal wins. */
   stop: StopDecision | null;
+  /**
+   * The gateway closed this shot (state `finished`). It decides whether to save
+   * the record, and with which workflow, at that moment rather than at shot
+   * start, so a workflow written before this is what the record carries.
+   */
+  finished: boolean;
 }
 
 export function emptyDecisionLog(): ShotDecisionLog {
-  return { shotId: null, advances: new Map(), stop: null };
+  return { shotId: null, advances: new Map(), stop: null, finished: false };
 }
 
 // Pure reducer: folds one shotState event into the log. Never mutates input.
 export function nextDecisionLog(log: ShotDecisionLog, event: ShotStateEvent): ShotDecisionLog {
   // A new shot's id starts a fresh log — decisions never leak across shots.
   const base = event.shotId != null && event.shotId !== log.shotId ? emptyDecisionLog() : log;
-  const withId =
+  const identified =
     event.shotId != null && event.shotId !== base.shotId ? { ...base, shotId: event.shotId } : base;
+  // Frames published after the gateway's cleanup carry a null shotId, so a
+  // `finished` state is only ever folded into the shot it belongs to.
+  const withId =
+    event.state === 'finished' && event.shotId != null && !identified.finished
+      ? { ...identified, finished: true }
+      : identified;
 
   const decision = event.decision;
   if (!decision) return withId;

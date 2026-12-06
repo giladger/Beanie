@@ -260,6 +260,7 @@ Current controller map:
 | `beanWorkflowController.ts` | Bean selection plus bean/grinder mutation policy and cache decisions. Batch mutation authority lives in `BeanInventoryController`. |
 | [`cleaningExecutionFlow.ts`](../src/controllers/cleaningExecutionFlow.ts) | Cleaning workflow staging and the one exact machine-lane command that loads and optionally starts it, with explicit completion/authority/cancellation outcomes. |
 | `cleaningWorkflowController.ts` | Cleaning start blockers, cleaning workflow creation/load result, finish/count/profile-pick plans. |
+| [`cleaningRestoreGate.ts`](../src/controllers/cleaningRestoreGate.ts) | Holds the post-cleaning recipe restore until the gateway's shotState feed reports the pull `finished` (bounded by a fallback timer), because the gateway reads the loaded workflow at that moment to decide whether the pull is saved as a shot. |
 | `cleaningWizardController.ts` | Cleaning wizard step transitions and action completion. |
 | `derekController.ts` / `derekFlow.ts` | Derek question state, streaming lifecycle, suggestions, and saved-answer restoration. |
 | `doseMutationReconciler.ts` | The single durable inventory outbox owner: startup discovery and legacy-migration gating, pre-DELETE transaction admission/claim/retry/atomic reclaim handoff, shot deductions and released deletion reclaims through one aggregate-head worker, first-admission replay metadata, projection barriers, cross-context tombstone settlement, scalar-only outcomes, and the per-bean inventory lane. |

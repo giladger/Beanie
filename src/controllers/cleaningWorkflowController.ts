@@ -122,6 +122,10 @@ function cleaningWorkflow(currentWorkflow: Workflow | null, profile: Workflow['p
       coffeeRoaster: null,
       beanId: null,
       beanBatchId: null,
+      // The gateway arms stop-at-weight from this field whatever the profile
+      // is. Left at the recipe's yield, anything pressing on the scale ends the
+      // cleaning pull early.
+      targetYield: 0,
       finalBeverageType: 'cleaning'
     }
   };

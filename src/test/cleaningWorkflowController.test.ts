@@ -56,6 +56,17 @@ await run('cleaning start clears beanId so cleaning pulls are not recorded again
   equal(plan.workflow.context?.beanId, null);
 });
 
+await run('cleaning start disarms the recipe stop-at-weight target', () => {
+  const input = startInput();
+  const plan = cleaningStartPlan({
+    ...input,
+    workflow: { ...input.workflow, context: { ...input.workflow?.context, targetYield: 42 } }
+  });
+  if (plan.type !== 'ready') throw new Error(`Unexpected plan ${plan.type}`);
+
+  equal(plan.workflow.context?.targetYield, 0);
+});
+
 await run('cleaning workflow load returns demo workflow without gateway calls', async () => {
   const workflow = startWorkflow();
   const result = await loadCleaningWorkflow(workflow, true, {

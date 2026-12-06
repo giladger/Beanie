@@ -2174,6 +2174,63 @@ await run('offline demo recovery clears write authority and stale destructive in
   app.dispose();
 });
 
+await run('a cleaning pull restores the recipe only after the gateway closes it', () => {
+  const root = new FakeElement();
+  const app = new BeanieApp(root as unknown as HTMLElement);
+  const harness = app as unknown as {
+    state: { liveActive: boolean; status: string };
+    cleaningInProgress: boolean;
+    decisionLog: { shotId: string | null; finished: boolean };
+    cleaningRestore: {
+      pending: boolean;
+      arm(shot: { shotId: string | null; finished: boolean }): void;
+    };
+    setState(next: Record<string, unknown>): void;
+    applyDraft(): Promise<void>;
+    finishCleaningCycle(): void;
+    handleShotStateTelemetry(frame: Record<string, unknown>): void;
+  };
+  const shotState = (shotId: string, state: string) => ({
+    event: 'state',
+    timestamp: '2026-12-03T06:12:59.000Z',
+    shotId,
+    state,
+    machineState: 'espresso',
+    machineSubstate: 'pouring',
+    profileFrame: 2,
+    scaleConnected: true,
+    scaleLost: false,
+    machineHasAutonomousSAW: false,
+    decision: null
+  });
+  let restores = 0;
+  harness.applyDraft = async () => {
+    restores += 1;
+  };
+  harness.setState({ demo: false, startupPhase: 'connected', liveActive: true });
+
+  // Coffee shot before cleaning, then the cleaning profile is loaded.
+  harness.handleShotStateTelemetry(shotState('coffee-1', 'finished'));
+  harness.cleaningRestore.arm(harness.decisionLog);
+  harness.cleaningInProgress = true;
+
+  // The pour ends with weight on the scale: the gateway is still settling.
+  harness.handleShotStateTelemetry(shotState('clean-1', 'pouring'));
+  harness.handleShotStateTelemetry(shotState('clean-1', 'stopping'));
+  harness.finishCleaningCycle();
+
+  equal(harness.cleaningInProgress, false);
+  equal(harness.state.liveActive, false);
+  equal(harness.state.status, 'Cleaning cycle complete');
+  equal(restores, 0);
+  equal(harness.cleaningRestore.pending, true);
+
+  harness.handleShotStateTelemetry(shotState('clean-1', 'finished'));
+  equal(restores, 1);
+  equal(harness.cleaningRestore.pending, false);
+  app.dispose();
+});
+
 await run('live demo recovery gates settings and revokes simulated runtime provenance', () => {
   const root = new FakeElement();
   const app = new BeanieApp(root as unknown as HTMLElement);

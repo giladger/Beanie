@@ -40,6 +40,29 @@ run('a pure state frame leaves the log untouched (same reference)', () => {
   equal(next === log, true);
 });
 
+run('marks the shot finished once the gateway closes it', () => {
+  const pouring = fold([frame({}), frame({ state: 'stopping' })]);
+  equal(pouring.finished, false);
+
+  const closed = nextDecisionLog(pouring, frame({ state: 'finished' }));
+  equal(closed.finished, true);
+  equal(closed.shotId, 'shot-1');
+  // A repeated finished frame changes nothing.
+  equal(nextDecisionLog(closed, frame({ state: 'finished' })) === closed, true);
+});
+
+run('a finished frame without a shot id does not close the logged shot', () => {
+  const pouring = fold([frame({})]);
+  const next = nextDecisionLog(pouring, frame({ state: 'finished', shotId: null }));
+  equal(next === pouring, true);
+});
+
+run('a new shot starts unfinished', () => {
+  const next = fold([frame({ state: 'finished' }), frame({ shotId: 'shot-2', state: 'preheating' })]);
+  equal(next.shotId, 'shot-2');
+  equal(next.finished, false);
+});
+
 run('keys an app weight skip by its vacated frame with the projected weight', () => {
   const log = fold([
     frame({

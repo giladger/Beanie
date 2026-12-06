@@ -258,6 +258,7 @@ import {
   pickCleaningProfilePlan
 } from './controllers/cleaningWorkflowController';
 import { CleaningExecutionFlow } from './controllers/cleaningExecutionFlow';
+import { CleaningRestoreGate } from './controllers/cleaningRestoreGate';
 import {
   cleaningWizardBack,
   cleaningWizardNext,
@@ -824,6 +825,13 @@ export class BeanieApp {
     commands: this.machineWorkflowCommands,
     hasLiveAuthority: () => this.hasLiveMachineAuthority(),
     isNoScaleShotBlockError
+  });
+  private readonly cleaningRestore = new CleaningRestoreGate({
+    // The draft was never touched by cleaning, so re-applying it restores the
+    // user's profile/dose/yield on the machine (no-op if no bean is selected).
+    restore: () => {
+      void this.applyDraft();
+    }
   });
   private readonly machineService = new MachineServiceFlow({
     commands: this.machineWorkflowCommands,
@@ -2027,6 +2035,7 @@ export class BeanieApp {
     this.settingsStoreSync.dispose();
     this.machineSettings.dispose();
     this.recipeApply.dispose();
+    this.cleaningRestore.dispose();
     this.machineService.dispose();
     const deletionDrain = this.shotDeletionFlow.disposeAndWait();
     const doseAdmissionDrain = this.doseDeduction.disposeAndWait();
@@ -3259,6 +3268,9 @@ export class BeanieApp {
       this.setState({ status: 'Cleaning is read-only until live data reconnects' });
       return;
     }
+    // The gateway is still closing the previous cleaning pull and its recipe
+    // restore has not gone out; loading again now would race that restore.
+    if (this.cleaningRestore.pending) return;
     const startShot = opts.startShot !== false;
     const plan = cleaningStartPlan({
       busy: this.state.busy,
@@ -3282,6 +3294,7 @@ export class BeanieApp {
       return;
     }
     this.cleaningInProgress = true;
+    this.cleaningRestore.arm(this.decisionLog);
     this.setState({ busy: true, status: plan.status });
     const provenanceRevision = this.runtimeProvenanceRevision;
     const execution = await this.cleaningExecution.execute({
@@ -3358,9 +3371,9 @@ export class BeanieApp {
           ? { modal: 'cleaning-wizard', cleaningWizard: { ...wizard, actionPending: null } }
           : {})
     });
-    // The draft was never touched by cleaning, so re-applying it restores the
-    // user's profile/dose/yield on the machine (no-op if no bean is selected).
-    void this.applyDraft();
+    // The recipe goes back once the gateway has closed this pull. Until then
+    // the gateway still reads the loaded workflow to decide what the pull was.
+    this.cleaningRestore.pullEnded(this.decisionLog, this.state.demo);
   }
 
   // Open the guided backflush cleaning wizard.
@@ -3377,6 +3390,7 @@ export class BeanieApp {
     const wizard = this.state.cleaningWizard;
     if (!wizard || wizard.actionPending) return;
     if (this.state.busy || this.cleaningInProgress || this.state.liveActive || this.state.liveFinalizing) return;
+    if (this.cleaningRestore.pending) return;
     this.setState({ modal: 'cleaning-wizard', cleaningWizard: { ...wizard, actionPending: 'pull', note: null } });
     // On a GHC machine the firmware ignores API state requests, so there's no
     // point starting the espresso here — we only load the profile and the user
@@ -3737,6 +3751,7 @@ export class BeanieApp {
     const next = nextDecisionLog(this.decisionLog, frame);
     if (next === this.decisionLog) return;
     this.decisionLog = next;
+    this.cleaningRestore.observe(next);
     this.liveReadouts.forceStageRefresh();
     if (
       !this.liveShot.isActive &&
@@ -4443,6 +4458,7 @@ export class BeanieApp {
     this.liveShotCompletion.cancelCurrent(new Error('Demo runtime replaced by gateway data'));
     this.machineService.resetSession();
     this.cleaningInProgress = false;
+    this.cleaningRestore.cancel();
     this.machineProgressReturnView = null;
     this.decisionLog = emptyDecisionLog();
     this.liveGhostModel = null;
