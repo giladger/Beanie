@@ -7674,9 +7674,9 @@ p {
   width: min(1120px, 100%);
   padding: 8px 12px 10px;
   gap: 8px;
-  /* Lanes fill the available height; the cleaning bar is pinned to the bottom
-     so the whole page fits a no-scroll tablet screen. */
-  grid-template-rows: minmax(0, 1fr) auto;
+  /* Lanes fill the available height; the cleaning and descaling bars are
+     pinned to the bottom so the whole page fits a no-scroll tablet screen. */
+  grid-template-rows: minmax(0, 1fr) auto auto;
 }
 
 .machine-lanes {
@@ -7706,7 +7706,9 @@ p {
   border-radius: var(--radius);
   background: var(--panel);
   display: grid;
-  grid-template-rows: auto 118px auto auto;
+  /* The icon tile gives up height on short screens (down to 40px) so both
+     maintenance bars fit under the lanes. */
+  grid-template-rows: auto minmax(40px, 118px) auto auto;
   gap: 8px;
 }
 
@@ -9152,7 +9154,93 @@ p {
   animation: live-spin 0.8s linear infinite;
 }
 
-/* Cleaning-due badge on the machine-settings (droplet) icon */
+/* ---- Descaling bar and guided descale ---- */
+.descale-bar.soon small {
+  color: var(--amber);
+}
+
+.descale-date-button svg {
+  width: 15px;
+  height: 15px;
+  color: var(--muted);
+}
+
+.descale-wizard-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.descale-wizard-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+}
+
+.descale-wizard-fact svg {
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+
+.descale-wizard-fact span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.descale-wizard-fact strong {
+  color: var(--ink);
+  font-size: 16px;
+}
+
+.descale-wizard-fact.met {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+
+.descale-wizard-fact.met svg {
+  color: var(--accent);
+}
+
+.descale-date-modal {
+  width: min(440px, 100%);
+  gap: 16px;
+  padding: 20px 20px 22px;
+}
+
+.descale-date-field {
+  display: grid;
+  gap: 6px;
+}
+
+.descale-date-field span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.descale-date-field input {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  color-scheme: dark light;
+}
+
+/* Cleaning- or descaling-due badge on the machine-settings (droplet) icon */
 .icon-tool {
   position: relative;
 }

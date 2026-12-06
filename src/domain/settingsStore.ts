@@ -40,6 +40,8 @@ export const hotWaterWeightTargetKey = 'beanie.hot-water-weight-target';
 export const cleaningStateKey = 'beanie.cleaning.state';
 export const cleaningOverrideKey = 'beanie.cleaning.profile-id';
 export const cleaningThresholdKey = 'beanie.cleaning.threshold';
+export const descaleStateKey = 'beanie.descale.state';
+export const descaleIntervalKey = 'beanie.descale.interval';
 export const secondTapHintKey = 'beanie.second-tap-hint-v3';
 
 export const inputDialogRecentKinds = ['dose', 'yield', 'ratio', 'grind', 'temperature'] as const;
@@ -70,6 +72,8 @@ export const SYNCED_SETTING_KEYS: readonly string[] = [
   cleaningStateKey,
   cleaningOverrideKey,
   cleaningThresholdKey,
+  descaleStateKey,
+  descaleIntervalKey,
   secondTapHintKey,
   ...inputDialogRecentKeys
 ];
